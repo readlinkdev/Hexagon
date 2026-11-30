@@ -978,7 +978,7 @@ end)
 
 MiscAntiAfkGroupBox:AddToggle("MiscAntiAfk", {
 	Text = "Anti-AFK",
-	Default = false,
+	Default = true,
 	Tooltip = "Helps keep your session active while this option is on.",
 	Callback = function(value)
 		notify("Anti-AFK", value and "Enabled - activity will be sent automatically." or "Disabled.", "activity")
