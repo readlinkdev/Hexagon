@@ -193,7 +193,7 @@ Library.ShowToggleFrameInKeybinds = true
 
 local Window = Library:CreateWindow({
 	Title = "Hexagon",
-	Footer = "version: 0.8.7-BETA",
+	Footer = "version: 0.8.8-BETA",
 	Icon = "hexagon",
 	NotifySide = "Right",
 	ShowCustomCursor = true,
