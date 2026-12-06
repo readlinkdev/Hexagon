@@ -26,9 +26,14 @@ function UI:CreateWindow(o)
  function W:Destroy() for _,c in ipairs(connections) do c:Disconnect() end;gui:Destroy() end
  connect(UIS.InputBegan,function(i,g) if not g and i.KeyCode==(o.ToggleKey or Enum.KeyCode.RightShift) then gui.Enabled=not gui.Enabled end end)
  local tabs={}
- function W:CreateTab(name)
+ local direct
+ local function makeTab(name, standalone)
  if type(name)=='table' then name=name.Name end;local tab={};local page=new('ScrollingFrame',pages,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=3,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,Visible=false});new('UIListLayout',page,{Padding=UDim.new(0,7),SortOrder=Enum.SortOrder.LayoutOrder})
+ if standalone then
+ side.Visible=false;pages.Position=UDim2.fromOffset(12,4);pages.Size=UDim2.new(1,-24,1,-16);page.Visible=true
+ else
  local b;local function selectTab() for _,v in ipairs(tabs) do v.page.Visible=false;v.b.BackgroundColor3=surface end;page.Visible=true;b.BackgroundColor3=accent end;b=button(side,name,{Size=UDim2.new(1,-4,0,34)},selectTab);table.insert(tabs,{page=page,b=b});if #tabs==1 then selectTab() end
+ end
  local function row(h) local r=frame(page,{Size=UDim2.new(1,-7,0,h),BackgroundColor3=surface,BorderSizePixel=0});round(r);return r end
  local function label(r,s) return text(r,s,{Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-20,0,30)}) end
  local function control(c,default,render) local a={Value=default};function a:Set(v,silent) self.Value=v;if c.Flag then W.Flags[c.Flag]=v end;render(v);if not silent then emit(c.Callback,v) end end;function a:Get() return self.Value end;a:Set(default,true);return a end
@@ -44,6 +49,17 @@ function UI:CreateWindow(o)
  function tab:CreateColorPicker(c) local r=row(66);label(r,c.Name);local sw=frame(r,{Position=UDim2.new(1,-36,0,5),Size=UDim2.fromOffset(26,22)});round(sw);local b=new('TextBox',r,{Position=UDim2.fromOffset(10,30),Size=UDim2.new(1,-20,0,28),BackgroundColor3=bg,TextColor3=fg,Font=Enum.Font.Gotham,TextSize=13,ClearTextOnFocus=false});round(b);local a=control(c,c.Default or accent,function(v) sw.BackgroundColor3=v;b.Text='#'..v:ToHex() end);connect(b.FocusLost,function() local ok,v=pcall(Color3.fromHex,b.Text);if ok then a:Set(v) else a:Set(a.Value,true) end end);return a end
  function tab:CreateKeybind(c) local r=row(42);label(r,c.Name);local waiting=false;local a;local b; b=button(r,'',{Position=UDim2.new(1,-100,0,7),Size=UDim2.fromOffset(90,28),BackgroundColor3=bg},function() waiting=true;b.Text='Press key' end);a=control(c,c.Default or Enum.KeyCode.F,function(v) b.Text=v.Name end);connect(UIS.InputBegan,function(i,g) if waiting and i.KeyCode~=Enum.KeyCode.Unknown then waiting=false;a:Set(i.KeyCode) elseif not g and i.KeyCode==a.Value then emit(c.OnPressed) end end);return a end
  return tab end
+ function W:CreateTab(name)
+ assert(not direct, 'Cannot mix direct controls and tabs in the same window')
+ return makeTab(name,false)
+ end
+ for _,method in ipairs({'CreateSection','CreateLabel','CreateParagraph','CreateDivider','CreateButton','CreateToggle','CreateSlider','CreateInput','CreateDropdown','CreateColorPicker','CreateKeybind'}) do
+ W[method]=function(self,...)
+ assert(#tabs==0,'Use tab controls in a tabbed window')
+ if not direct then direct=makeTab(nil,true) end
+ return direct[method](direct,...)
+ end
+ end
  function W:Notify(c) local n=frame(gui,{AnchorPoint=Vector2.new(1,1),Position=UDim2.new(1,-20,1,-20),Size=UDim2.fromOffset(290,80),BackgroundColor3=surface});round(n);text(n,c.Title or 'Notification',{Position=UDim2.fromOffset(12,8),Size=UDim2.new(1,-24,0,20)});text(n,c.Content or '',{Position=UDim2.fromOffset(12,30),Size=UDim2.new(1,-24,0,42),TextWrapped=true,TextColor3=muted});task.delay(c.Duration or 4,function() n:Destroy() end) end
  UI._window=W;return W
 end
